@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-Commerce Sales &amp; Customer Analytics Dashboard — Aadarsh Vats</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .tab-active {
+      background-color: #1e293b;
+      color: #ffffff;
+    }
+    .tab-inactive {
+      background-color: #ffffff;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+    }
+    .tab-inactive:hover {
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-size: 12.5px;
+      line-height: 1.55;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .kw { color: #93c5fd; font-weight: 600; }
+    .fn { color: #fde68a; }
+    .cm { color: #64748b; font-style: italic; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-sm px-4 py-2.5 rounded-lg shadow-lg transition-opacity duration-200"></div>
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-indigo-600 text-white font-bold text-sm shadow-sm">BI</span>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">E-Commerce Sales &amp; Customer Analytics</h1>
+            <p class="text-xs text-slate-500">Portfolio Project by Aadarsh Vats &middot; SQL + Excel + Power BI Style Dashboard <span class="text-amber-600 font-medium">(Sample Dataset: 180 Orders)</span></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 self-start sm:self-auto">
+        <button id="tabDashboardBtn" class="px-4 py-2 rounded-lg text-sm font-medium transition tab-active" type="button">Executive Dashboard</button>
+        <button id="tabSqlBtn" class="px-4 py-2 rounded-lg text-sm font-medium transition tab-inactive" type="button">SQL Queries &amp; Resume</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- TAB 1: DASHBOARD -->
+    <section id="dashboardView" class="space-y-6">
+      <!-- Slicers / Filter Bar -->
+      <div class="card p-4 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
+          <div>
+            <label for="filterYear" class="block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1">Year</label>
+            <select id="filterYear" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="ALL">All Years (2024–2026)</option>
+              <option value="2024">2024</option>
+              <option value="2025">2025</option>
+              <option value="2026">2026</option>
+            </select>
+          </div>
+          <div>
+            <label for="filterRegion" class="block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1">Region</label>
+            <select id="filterRegion" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="ALL">All Regions</option>
+              <option value="North">North</option>
+              <option value="South">South</option>
+              <option value="East">East</option>
+              <option value="West">West</option>
+            </select>
+          </div>
+          <div>
+            <label for="filterCategory" class="block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1">Category</label>
+            <select id="filterCategory" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="ALL">All Categories</option>
+              <option value="Technology">Technology</option>
+              <option value="Furniture">Furniture</option>
+              <option value="Office Supplies">Office Supplies</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="resetFiltersBtn" type="button" class="px-3.5 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 transition">Reset Filters</button>
+          <button id="exportCsvBtn" type="button" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-sm font-medium text-white transition shadow-sm">Export Filtered CSV</button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="card p-4">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Total Revenue</p>
+          <p id="kpiRevenue" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1 tabular-nums">₹0</p>
+          <p id="kpiRevenueSub" class="text-xs text-slate-500 mt-1">Filtered period</p>
+        </div>
+        <div class="card p-4">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Total Profit</p>
+          <p id="kpiProfit" class="text-xl sm:text-2xl font-bold text-emerald-600 mt-1 tabular-nums">₹0</p>
+          <p id="kpiAvgOrder" class="text-xs text-slate-500 mt-1 tabular-nums">Avg order: ₹0</p>
+        </div>
+        <div class="card p-4">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Profit Margin</p>
+          <p id="kpiMargin" class="text-xl sm:text-2xl font-bold text-indigo-600 mt-1 tabular-nums">0.0%</p>
+          <p class="text-xs text-slate-500 mt-1">Net profit / sales</p>
+        </div>
+        <div class="card p-4">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Total Orders</p>
+          <p id="kpiOrders" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1 tabular-nums">0</p>
+          <p id="kpiUnits" class="text-xs text-slate-500 mt-1 tabular-nums">0 units sold</p>
+        </div>
+        <div class="card p-4 col-span-2 lg:col-span-1">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Repeat Rate</p>
+          <p id="kpiRepeat" class="text-xl sm:text-2xl font-bold text-amber-600 mt-1 tabular-nums">0.0%</p>
+          <p id="kpiCustomers" class="text-xs text-slate-500 mt-1 tabular-nums">0 unique customers</p>
+        </div>
+      </div>
+
+      <!-- Charts Row 1 -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="card p-5 lg:col-span-2">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Revenue &amp; Profit Trend</h2>
+              <p class="text-xs text-slate-500">Aggregated by quarter for cleaner executive view</p>
+            </div>
+            <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">INR (₹)</span>
+          </div>
+          <div class="relative h-72">
+            <canvas id="trendChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card p-5">
+          <div class="mb-3">
+            <h2 class="text-sm font-bold text-slate-900">Revenue by Region</h2>
+            <p class="text-xs text-slate-500">Share of total filtered sales</p>
+          </div>
+          <div class="relative h-72">
+            <canvas id="regionChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Row 2 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card p-5">
+          <div class="mb-3">
+            <h2 class="text-sm font-bold text-slate-900">Sales vs. Profit by Category</h2>
+            <p class="text-xs text-slate-500">Compare gross revenue and net profitability</p>
+          </div>
+          <div class="relative h-72">
+            <canvas id="categoryChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card p-5">
+          <div class="mb-3">
+            <h2 class="text-sm font-bold text-slate-900">Top 8 Products by Revenue</h2>
+            <p class="text-xs text-slate-500">Highest-performing SKUs in the current slice</p>
+          </div>
+          <div class="relative h-72">
+            <canvas id="productsChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Auto-generated Business Insights Strip -->
+      <div class="card p-5 bg-gradient-to-r from-slate-900 to-indigo-950 text-white border-0">
+        <h2 class="text-sm font-bold uppercase tracking-wide text-indigo-300 mb-2">Key Insights (Dynamic from Active Filters)</h2>
+        <div id="insightsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-slate-100"></div>
+      </div>
+
+      <!-- Orders Table -->
+      <div class="card overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Order &amp; Product Details</h2>
+            <p id="tableCount" class="text-xs text-slate-500">Showing 0 rows</p>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="searchInput" type="text" placeholder="Search order ID, product, customer..." class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 w-full sm:w-64" />
+            <select id="sortSelect" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="date_desc">Sort: Newest First</option>
+              <option value="revenue_desc">Sort: Highest Revenue</option>
+              <option value="profit_desc">Sort: Highest Profit</option>
+              <option value="profit_asc">Sort: Lowest Profit</option>
+            </select>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm text-left">
+            <thead class="bg-slate-50 text-xs font-semibold uppercase text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3">Order ID</th>
+                <th class="px-4 py-3">Date</th>
+                <th class="px-4 py-3">Customer</th>
+                <th class="px-4 py-3">Region</th>
+                <th class="px-4 py-3">Category</th>
+                <th class="px-4 py-3">Product</th>
+                <th class="px-4 py-3 text-right">Qty</th>
+                <th class="px-4 py-3 text-right">Discount</th>
+                <th class="px-4 py-3 text-right">Revenue</th>
+                <th class="px-4 py-3 text-right">Profit</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTableBody" class="divide-y divide-slate-100 text-slate-700"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SQL QUERIES & RESUME -->
+    <section id="sqlView" class="hidden space-y-6">
+      <div class="card p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Ready-to-Add Resume Section</h2>
+            <p class="text-xs text-slate-500">Copy these straight into your <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">PROJECTS</code> section below Technical Skills</p>
+          </div>
+          <button id="copyResumeBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Copy Resume Bullets</button>
+        </div>
+        <div id="resumeText" class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm text-slate-800 space-y-1.5">
+          <p class="font-bold text-slate-900">E-Commerce Sales &amp; Customer Analytics Dashboard <span class="font-normal text-slate-500">| SQL, Excel, Power BI</span></p>
+          <ul class="list-disc pl-5 space-y-1">
+            <li>Designed relational SQL queries (joins, CTEs, aggregations) to analyze 180+ e-commerce orders across 4 regions and 3 product categories.</li>
+            <li>Built interactive KPI tracking for Revenue, Net Profit, Profit Margin %, Average Order Value, and Repeat Customer Rate with dynamic regional and category filters.</li>
+            <li>Identified top-performing product SKUs and discount impact on profit margins, translating raw order tables into executive-ready visual insights.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card p-5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">1. Database Schema (DDL)</h3>
+            <button data-copy="sql1" class="copy-sql-btn text-xs font-medium text-indigo-600 hover:text-indigo-800" type="button">Copy SQL</button>
+          </div>
+          <pre id="sql1"><span class="kw">CREATE TABLE</span> orders (
+  order_id      <span class="kw">VARCHAR</span>(20) <span class="kw">PRIMARY KEY</span>,
+  order_date    <span class="kw">DATE NOT NULL</span>,
+  customer_id   <span class="kw">VARCHAR</span>(20) <span class="kw">NOT NULL</span>,
+  region        <span class="kw">VARCHAR</span>(20) <span class="kw">NOT NULL</span>,
+  category      <span class="kw">VARCHAR</span>(40) <span class="kw">NOT NULL</span>,
+  product_name  <span class="kw">VARCHAR</span>(100) <span class="kw">NOT NULL</span>,
+  quantity      <span class="kw">INT NOT NULL</span>,
+  discount_pct  <span class="kw">DECIMAL</span>(5,2) <span class="kw">DEFAULT</span> 0,
+  revenue       <span class="kw">DECIMAL</span>(12,2) <span class="kw">NOT NULL</span>,
+  profit        <span class="kw">DECIMAL</span>(12,2) <span class="kw">NOT NULL</span>
+);</pre>
+        </div>
+
+        <div class="card p-5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">2. Quarterly Revenue &amp; Profit Margin</h3>
+            <button data-copy="sql2" class="copy-sql-btn text-xs font-medium text-indigo-600 hover:text-indigo-800" type="button">Copy SQL</button>
+          </div>
+          <pre id="sql2"><span class="kw">SELECT</span>
+  <span class="fn">YEAR</span>(order_date) <span class="kw">AS</span> yr,
+  <span class="fn">QUARTER</span>(order_date) <span class="kw">AS</span> qtr,
+  <span class="fn">SUM</span>(revenue) <span class="kw">AS</span> total_revenue,
+  <span class="fn">SUM</span>(profit) <span class="kw">AS</span> total_profit,
+  <span class="fn">ROUND</span>(<span class="fn">SUM</span>(profit) * 100.0 / <span class="fn">NULLIF</span>(<span class="fn">SUM</span>(revenue), 0), 2) <span class="kw">AS</span> margin_pct
+<span class="kw">FROM</span> orders
+<span class="kw">GROUP BY</span> yr, qtr
+<span class="kw">ORDER BY</span> yr, qtr;</pre>
+        </div>
+
+        <div class="card p-5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">3. Repeat Customer Rate (CTE)</h3>
+            <button data-copy="sql3" class="copy-sql-btn text-xs font-medium text-indigo-600 hover:text-indigo-800" type="button">Copy SQL</button>
+          </div>
+          <pre id="sql3"><span class="kw">WITH</span> customer_orders <span class="kw">AS</span> (
+  <span class="kw">SELECT</span> customer_id, <span class="fn">COUNT</span>(*) <span class="kw">AS</span> order_count
+  <span class="kw">FROM</span> orders
+  <span class="kw">GROUP BY</span> customer_id
+)
+<span class="kw">SELECT</span>
+  <span class="fn">COUNT</span>(*) <span class="kw">AS</span> total_customers,
+  <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> order_count &gt; 1 <span class="kw">THEN</span> 1 <span class="kw">ELSE</span> 0 <span class="kw">END</span>) <span class="kw">AS</span> repeat_customers,
+  <span class="fn">ROUND</span>(
+    <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> order_count &gt; 1 <span class="kw">THEN</span> 1 <span class="kw">ELSE</span> 0 <span class="kw">END</span>) * 100.0 / <span class="fn">COUNT</span>(*), 2
+  ) <span class="kw">AS</span> repeat_rate_pct
+<span class="kw">FROM</span> customer_orders;</pre>
+        </div>
+
+        <div class="card p-5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">4. Top 8 Products by Revenue</h3>
+            <button data-copy="sql4" class="copy-sql-btn text-xs font-medium text-indigo-600 hover:text-indigo-800" type="button">Copy SQL</button>
+          </div>
+          <pre id="sql4"><span class="kw">SELECT</span>
+  product_name,
+  category,
+  <span class="fn">SUM</span>(quantity) <span class="kw">AS</span> units_sold,
+  <span class="fn">SUM</span>(revenue) <span class="kw">AS</span> total_revenue,
+  <span class="fn">SUM</span>(profit) <span class="kw">AS</span> total_profit
+<span class="kw">FROM</span> orders
+<span class="kw">GROUP BY</span> product_name, category
+<span class="kw">ORDER BY</span> total_revenue <span class="kw">DESC</span>
+<span class="kw">LIMIT</span> 8;</pre>
+        </div>
+      </div>
+
+      <div class="card p-5">
+        <h3 class="text-sm font-bold text-slate-900 mb-2">How to Publish This on GitHub &amp; LinkedIn</h3>
+        <ol class="list-decimal pl-5 text-sm text-slate-700 space-y-1.5">
+          <li>Create a GitHub repo named <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">ecommerce-sales-analytics</code> and upload the exported CSV plus a <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">queries.sql</code> file with the 4 queries above.</li>
+          <li>Take 2 clean screenshots of the Executive Dashboard tab and add them to your <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">README.md</code> along with 3 bullet takeaways.</li>
+          <li>Add the GitHub repository link to your LinkedIn Featured section and your resume.</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Deterministic PRNG so numbers stay 100% reproducible on every load
+    function createRng(seed) {
+      let s = seed;
+      return function () {
+        s = (s * 1664525 + 1013904223) % 4294967296;
+        return s / 4294967296;
+      };
+    }
+
+    const rng = createRng(20261225);
+
+    const regions = ['North', 'South', 'East', 'West'];
+    const regionWeights = [0.28, 0.27, 0.19, 0.26];
+
+    const catalog = [
+      { category: 'Technology', name: 'Wireless Mechanical Keyboard', price: 4200, cost: 2800 },
+      { category: 'Technology', name: '27" IPS Monitor', price: 16500, cost: 12100 },
+      { category: 'Technology', name: 'USB-C Docking Station', price: 5400, cost: 3450 },
+      { category: 'Technology', name: 'Noise-Canceling Headset', price: 6800, cost: 4300 },
+      { category: 'Technology', name: 'Portable SSD 1TB', price: 7900, cost: 5600 },
+      { category: 'Furniture', name: 'Ergonomic Mesh Chair', price: 12400, cost: 8900 },
+      { category: 'Furniture', name: 'Adjustable Standing Desk', price: 21500, cost: 16200 },
+      { category: 'Furniture', name: 'Monitor Riser Stand', price: 2200, cost: 1350 },
+      { category: 'Furniture', name: 'Modular Bookshelf', price: 6400, cost: 4850 },
+      { category: 'Office Supplies', name: 'Laser Printer Toner Pack', price: 3200, cost: 1900 },
+      { category: 'Office Supplies', name: 'A4 Copier Paper (Box)', price: 1650, cost: 1120 },
+      { category: 'Office Supplies', name: 'Executive Planner Set', price: 1250, cost: 680 },
+      { category: 'Office Supplies', name: 'Smart Whiteboard Kit', price: 2950, cost: 1850 }
+    ];
+
+    const customerNames = [
+      'Aarav Mehta', 'Ananya Sharma', 'Rohan Verma', 'Priya Nair', 'Kabir Joshi',
+      'Sneha Iyer', 'Vikram Patel', 'Neha Kulkarni', 'Arjun Rao', 'Pooja Singh',
+      'Siddharth Gupta', 'Divya Menon', 'Karan Malhotra', 'Ritu Bansal', 'Aditya Kapoor',
+      'Meera Reddy', 'Nikhil Jain', 'Tanvi Deshmukh', 'Harsh Agarwal', 'Kavya Pillai',
+      'Manish Tiwari', 'Shreya Das', 'Gaurav Chauhan', 'Nisha Saxena', 'Rahul Yadav',
+      'Ishita Bose', 'Varun Khanna', 'Sakshi Mishra', 'Deepak Thakur', 'Kriti Arora',
+      'Sameer Bhat', 'Aishwarya Gopal', 'Pranav Seth', 'Swati Dubey', 'Vivek Pandey',
+      'Bhavna Chawla', 'Akash Sinha', 'Aditi Kulkarni', 'Kunal Rawat', 'Mitali Shah'
+    ];
+
+    function pickWeighted(items, weights) {
+      const r = rng();
+      let acc = 0;
+      for (let i = 0; i < items.length; i++) {
+        acc += weights[i];
+        if (r <= acc) return items[i];
+      }
+      return items[items.length - 1];
+    }
+
+    // Generate 180 realistic sample e-commerce orders (2024-2026)
+    const ORDERS = [];
+    for (let i = 1; i <= 180; i++) {
+      const year = 2024 + Math.floor(rng() * 3);
+      const month = 1 + Math.floor(rng() * 12);
+      const day = 1 + Math.floor(rng() * 28);
+      const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      const quarter = `Q${Math.ceil(month / 3)} ${year}`;
+
+      // Favor repeat customers realistically
+      const custIdx = rng() < 0.72 ? Math.floor(rng() * 22) : Math.floor(rng() * customerNames.length);
+      const customerId = `CUST-${String(custIdx + 101)}`;
+      const customerName = customerNames[custIdx];
+
+      const region = pickWeighted(regions, regionWeights);
+      const product = catalog[Math.floor(rng() * catalog.length)];
+      const qty = 1 + Math.floor(rng() * 4);
+      const discounts = [0, 0, 5, 10, 15, 20];
+      const discountPct = discounts[Math.floor(rng() * discounts.length)];
+
+      const gross = product.price * qty;
+      const revenue = Math.round(gross * (1 - discountPct / 100));
+      const costTotal = product.cost * qty;
+      const profit = Math.round(revenue - costTotal);
+
+      ORDERS.push({
+        orderId: `ORD-${2400 + i}`,
+        date: dateStr,
+        year: String(year),
+        quarter,
+        qKey: year * 10 + Math.ceil(month / 3),
+        customerId,
+        customerName,
+        region,
+        category: product.category,
+        productName: product.name,
+        quantity: qty,
+        discountPct,
+        revenue,
+        profit
+      });
+    }
+
+    // Formatting helpers
+    const fmtINR = (val) => {
+      const sign = val < 0 ? '-' : '';
+      const abs = Math.abs(Math.round(val));
+      return sign + '₹' + abs.toLocaleString('en-IN');
+    };
+
+    const fmtCompactINR = (val) => {
+      const sign = val < 0 ? '-' : '';
+      const abs = Math.abs(val);
+      if (abs >= 100000) return `${sign}₹${(abs / 100000).toFixed(2)}L`;
+      if (abs >= 1000) return `${sign}₹${(abs / 1000).toFixed(1)}K`;
+      return `${sign}₹${Math.round(abs)}`;
+    };
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => toast.classList.add('hidden'), 2400);
+    }
+
+    function copyText(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast('Could not copy automatically.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // Chart instances
+    let trendChart, regionChart, categoryChart, productsChart;
+
+    function getFilteredOrders() {
+      const year = document.getElementById('filterYear').value;
+      const region = document.getElementById('filterRegion').value;
+      const category = document.getElementById('filterCategory').value;
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+
+      return ORDERS.filter(o => {
+        if (year !== 'ALL' && o.year !== year) return false;
+        if (region !== 'ALL' && o.region !== region) return false;
+        if (category !== 'ALL' && o.category !== category) return false;
+        if (query) {
+          const hay = `${o.orderId} ${o.customerName} ${o.productName} ${o.region} ${o.category}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderAll() {
+      const data = getFilteredOrders();
+      const sortMode = document.getElementById('sortSelect').value;
+
+      // KPIs
+      const totalRev = data.reduce((s, o) => s + o.revenue, 0);
+      const totalProfit = data.reduce((s, o) => s + o.profit, 0);
+      const totalUnits = data.reduce((s, o) => s + o.quantity, 0);
+      const orderCount = data.length;
+      const margin = totalRev > 0 ? (totalProfit / totalRev) * 100 : 0;
+      const aov = orderCount > 0 ? totalRev / orderCount : 0;
+
+      const custCounts = {};
+      data.forEach(o => { custCounts[o.customerId] = (custCounts[o.customerId] || 0) + 1; });
+      const uniqueCust = Object.keys(custCounts).length;
+      const repeatCust = Object.values(custCounts).filter(c => c > 1).length;
+      const repeatRate = uniqueCust > 0 ? (repeatCust / uniqueCust) * 100 : 0;
+
+      document.getElementById('kpiRevenue').textContent = fmtCompactINR(totalRev);
+      document.getElementById('kpiRevenueSub').textContent = `${fmtINR(totalRev)} exact`;
+      document.getElementById('kpiProfit').textContent = fmtCompactINR(totalProfit);
+      document.getElementById('kpiProfit').className = `text-xl sm:text-2xl font-bold mt-1 tabular-nums ${totalProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+      document.getElementById('kpiAvgOrder').textContent = `Avg order: ${fmtINR(aov)}`;
+      document.getElementById('kpiMargin').textContent = `${margin.toFixed(1)}%`;
+      document.getElementById('kpiOrders').textContent = orderCount.toLocaleString('en-IN');
+      document.getElementById('kpiUnits').textContent = `${totalUnits.toLocaleString('en-IN')} units sold`;
+      document.getElementById('kpiRepeat').textContent = `${repeatRate.toFixed(1)}%`;
+      document.getElementById('kpiCustomers').textContent = `${uniqueCust} unique customers`;
+
+      // 1. Trend by Quarter
+      const qMap = {};
+      data.forEach(o => {
+        if (!qMap[o.qKey]) qMap[o.qKey] = { label: o.quarter, rev: 0, prof: 0 };
+        qMap[o.qKey].rev += o.revenue;
+        qMap[o.qKey].prof += o.profit;
+      });
+      const qSorted = Object.keys(qMap).sort((a, b) => a - b).map(k => qMap[k]);
+
+      if (trendChart) trendChart.destroy();
+      trendChart = new Chart(document.getElementById('trendChart'), {
+        type: 'bar',
+        data: {
+          labels: qSorted.map(q => q.label),
+          datasets: [
+            {
+              label: 'Revenue',
+              data: qSorted.map(q => q.rev),
+              backgroundColor: 'rgba(79, 70, 229, 0.85)',
+              borderRadius: 6
+            },
+            {
+              label: 'Profit',
+              type: 'line',
+              data: qSorted.map(q => q.prof),
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16, 185, 129, 0.15)',
+              borderWidth: 2.5,
+              tension: 0.3,
+              fill: true,
+              pointRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            tooltip: {
+              callbacks: { label: ctx => `${ctx.dataset.label}: ${fmtINR(ctx.parsed.y)}` }
+            },
+            legend: { position: 'bottom' }
+          },
+          scales: {
+            y: {
+              ticks: { callback: v => fmtCompactINR(v) },
+              grid: { color: '#e2e8f0' }
+            },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+
+      // 2. Region Doughnut
+      const rMap = {};
+      data.forEach(o => { rMap[o.region] = (rMap[o.region] || 0) + o.revenue; });
+      const rLabels = Object.keys(rMap);
+      const rValues = rLabels.map(l => rMap[l]);
+      const rColors = ['#4f46e5', '#06b6d4', '#f59e0b', '#10b981'];
+
+      if (regionChart) regionChart.destroy();
+      regionChart = new Chart(document.getElementById('regionChart'), {
+        type: 'doughnut',
+        data: {
+          labels: rLabels,
+          datasets: [{
+            data: rValues,
+            backgroundColor: rColors.slice(0, rLabels.length),
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '62%',
+          plugins: {
+            legend: { position: 'bottom' },
+            tooltip: {
+              callbacks: {
+                label: ctx => {
+                  const pct = totalRev > 0 ? ((ctx.parsed / totalRev) * 100).toFixed(1) : '0.0';
+                  return `${ctx.label}: ${fmtINR(ctx.parsed)} (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      // 3. Category Grouped Bar
+      const cMap = {};
+      data.forEach(o => {
+        if (!cMap[o.category]) cMap[o.category] = { rev: 0, prof: 0 };
+        cMap[o.category].rev += o.revenue;
+        cMap[o.category].prof += o.profit;
+      });
+      const cLabels = Object.keys(cMap);
+
+      if (categoryChart) categoryChart.destroy();
+      categoryChart = new Chart(document.getElementById('categoryChart'), {
+        type: 'bar',
+        data: {
+          labels: cLabels,
+          datasets: [
+            { label: 'Sales', data: cLabels.map(l => cMap[l].rev), backgroundColor: '#3b82f6', borderRadius: 6 },
+            { label: 'Profit', data: cLabels.map(l => cMap[l].prof), backgroundColor: '#10b981', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom' },
+            tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmtINR(ctx.parsed.y)}` } }
+          },
+          scales: {
+            y: { ticks: { callback: v => fmtCompactINR(v) }, grid: { color: '#e2e8f0' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+
+      // 4. Top 8 Products Horizontal Bar
+      const pMap = {};
+      data.forEach(o => { pMap[o.productName] = (pMap[o.productName] || 0) + o.revenue; });
+      const topProducts = Object.entries(pMap).sort((a, b) => b[1] - a[1]).slice(0, 8);
+
+      if (productsChart) productsChart.destroy();
+      productsChart = new Chart(document.getElementById('productsChart'), {
+        type: 'bar',
+        data: {
+          labels: topProducts.map(p => p[0]),
+          datasets: [{
+            label: 'Revenue',
+            data: topProducts.map(p => p[1]),
+            backgroundColor: '#6366f1',
+            borderRadius: 5
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: ctx => fmtINR(ctx.parsed.x) } }
+          },
+          scales: {
+            x: { ticks: { callback: v => fmtCompactINR(v) }, grid: { color: '#e2e8f0' } },
+            y: { grid: { display: false } }
+          }
+        }
+      });
+
+      // Dynamic Insights
+      const insightsEl = document.getElementById('insightsGrid');
+      if (data.length === 0) {
+        insightsEl.innerHTML = `<p class="col-span-3 text-slate-300">No orders match the current filter combination. Click "Reset Filters" to restore all records.</p>`;
+      } else {
+        const bestRegion = rLabels.length ? rLabels.reduce((a, b) => (rMap[a] >= rMap[b] ? a : b)) : '—';
+        const bestCat = cLabels.length ? cLabels.reduce((a, b) => (cMap[a].prof >= cMap[b].prof ? a : b)) : '—';
+        const topProdName = topProducts.length ? topProducts[0][0] : '—';
+        const topProdVal = topProducts.length ? topProducts[0][1] : 0;
+        const lossOrders = data.filter(o => o.profit < 0).length;
+
+        insightsEl.innerHTML = `
+          <div class="bg-white/10 rounded-xl p-3.5">
+            <p class="text-xs text-indigo-200 font-semibold uppercase mb-1">Top Region &amp; Category</p>
+            <p><strong>${bestRegion}</strong> leads revenue at ${fmtCompactINR(rMap[bestRegion] || 0)}. <strong>${bestCat}</strong> delivers the highest profit (${fmtCompactINR(cMap[bestCat]?.prof || 0)}).</p>
+          </div>
+          <div class="bg-white/10 rounded-xl p-3.5">
+            <p class="text-xs text-indigo-200 font-semibold uppercase mb-1">Best-Selling SKU</p>
+            <p><strong>${topProdName}</strong> generated <strong>${fmtCompactINR(topProdVal)}</strong> in total sales across the selected slice.</p>
+          </div>
+          <div class="bg-white/10 rounded-xl p-3.5">
+            <p class="text-xs text-indigo-200 font-semibold uppercase mb-1">Discount &amp; Retention Check</p>
+            <p><strong>${lossOrders}</strong> order(s) sold at a net loss after discounts. Repeat customer rate sits at <strong>${repeatRate.toFixed(1)}%</strong>.</p>
+          </div>
+        `;
+      }
+
+      // Sorted Table
+      const sorted = [...data].sort((a, b) => {
+        if (sortMode === 'revenue_desc') return b.revenue - a.revenue;
+        if (sortMode === 'profit_desc') return b.profit - a.profit;
+        if (sortMode === 'profit_asc') return a.profit - b.profit;
+        return b.date.localeCompare(a.date);
+      });
+
+      document.getElementById('tableCount').textContent = `Showing ${Math.min(sorted.length, 40)} of ${sorted.length} matching orders`;
+      const tbody = document.getElementById('ordersTableBody');
+      if (sorted.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" class="px-4 py-8 text-center text-slate-400">No matching orders found.</td></tr>`;
+      } else {
+        tbody.innerHTML = sorted.slice(0, 40).map(o => `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="px-4 py-2.5 font-medium text-slate-900 whitespace-nowrap">${o.orderId}</td>
+            <td class="px-4 py-2.5 whitespace-nowrap text-slate-600">${o.date}</td>
+            <td class="px-4 py-2.5 whitespace-nowrap">${o.customerName}</td>
+            <td class="px-4 py-2.5 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">${o.region}</span></td>
+            <td class="px-4 py-2.5 whitespace-nowrap text-slate-600">${o.category}</td>
+            <td class="px-4 py-2.5 min-w-[180px]">${o.productName}</td>
+            <td class="px-4 py-2.5 text-right tabular-nums">${o.quantity}</td>
+            <td class="px-4 py-2.5 text-right tabular-nums text-slate-500">${o.discountPct}%</td>
+            <td class="px-4 py-2.5 text-right tabular-nums font-medium text-slate-900">${fmtINR(o.revenue)}</td>
+            <td class="px-4 py-2.5 text-right tabular-nums font-semibold ${o.profit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${fmtINR(o.profit)}</td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    // Export Filtered CSV
+    function exportCsv() {
+      const rows = getFilteredOrders();
+      if (!rows.length) {
+        showToast('No filtered rows to export.');
+        return;
+      }
+      const headers = ['order_id','order_date','customer_id','customer_name','region','category','product_name','quantity','discount_pct','revenue_inr','profit_inr'];
+      const lines = [headers.join(',')];
+      rows.forEach(o => {
+        lines.push([
+          o.orderId, o.date, o.customerId, `"${o.customerName}"`, o.region,
+          `"${o.category}"`, `"${o.productName.replace(/"/g, '""')}"`,
+          o.quantity, o.discountPct, o.revenue, o.profit
+        ].join(','));
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ecommerce_sales_filtered.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${rows.length} rows to CSV.`);
+    }
+
+    // Tab switching
+    const dashBtn = document.getElementById('tabDashboardBtn');
+    const sqlBtn = document.getElementById('tabSqlBtn');
+    const dashView = document.getElementById('dashboardView');
+    const sqlView = document.getElementById('sqlView');
+
+    dashBtn.addEventListener('click', () => {
+      dashView.classList.remove('hidden');
+      sqlView.classList.add('hidden');
+      dashBtn.className = 'px-4 py-2 rounded-lg text-sm font-medium transition tab-active';
+      sqlBtn.className = 'px-4 py-2 rounded-lg text-sm font-medium transition tab-inactive';
+    });
+
+    sqlBtn.addEventListener('click', () => {
+      sqlView.classList.remove('hidden');
+      dashView.classList.add('hidden');
+      sqlBtn.className = 'px-4 py-2 rounded-lg text-sm font-medium transition tab-active';
+      dashBtn.className = 'px-4 py-2 rounded-lg text-sm font-medium transition tab-inactive';
+    });
+
+    // Event bindings
+    ['filterYear', 'filterRegion', 'filterCategory', 'sortSelect'].forEach(id => {
+      document.getElementById(id).addEventListener('change', renderAll);
+    });
+    document.getElementById('searchInput').addEventListener('input', renderAll);
+    document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+      document.getElementById('filterYear').value = 'ALL';
+      document.getElementById('filterRegion').value = 'ALL';
+      document.getElementById('filterCategory').value = 'ALL';
+      document.getElementById('searchInput').value = '';
+      document.getElementById('sortSelect').value = 'date_desc';
+      renderAll();
+      showToast('Filters reset.');
+    });
+    document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+
+    document.querySelectorAll('.copy-sql-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const el = document.getElementById(btn.getAttribute('data-copy'));
+        if (el) copyText(el.innerText, 'SQL query copied!');
+      });
+    });
+
+    document.getElementById('copyResumeBtn').addEventListener('click', () => {
+      const txt = document.getElementById('resumeText').innerText;
+      copyText(txt, 'Resume bullets copied!');
+    });
+
+    // Initial render
+    renderAll();
+  </script>
+</body>
+</html>
